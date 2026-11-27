@@ -410,3 +410,25 @@ def test_thinking_shortcut_not_leaked_into_model_when_disabled(monkeypatch):
 
     # The disable path should have set thinking to disabled (not the raw enabled shortcut)
     assert captured.get("thinking") == {"type": "disabled"}
+
+
+def test_gemini_4_guards_strip_sampling_and_enforce_min_tokens():
+    """Gemini 4 models strip deprecated sampling params, enforce >=8192 tokens, and reject minimal thinking."""
+    settings = {
+        "model": "gemini-4-neon",
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "top_k": 40,
+        "max_output_tokens": 2048,
+        "thinking_level": "minimal",
+    }
+    extra_kwargs = {"temperature": 0.5, "reasoning_effort": "minimal"}
+
+    factory_module._apply_gemini_4_guards(settings, extra_kwargs)
+
+    for param in ("temperature", "top_p", "top_k"):
+        assert param not in settings
+        assert param not in extra_kwargs
+    assert settings["max_output_tokens"] == 8192
+    assert settings["thinking_level"] == "low"
+    assert extra_kwargs["reasoning_effort"] == "low"

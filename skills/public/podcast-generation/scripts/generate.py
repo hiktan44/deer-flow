@@ -38,14 +38,18 @@ class Script:
 
 
 def text_to_speech_gemini(text: str, voice_name: str, locale: str = "tr") -> Optional[bytes]:
-    """Gemini API ile Text-to-Speech — Türkçe dahil çoklu dil desteği."""
+    """Gemini TTS API ile Text-to-Speech — Türkçe dahil çoklu dil desteği."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY environment variable gerekli")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    primary_model = os.getenv("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
+    fallback_chain = [primary_model]
+    for fallback in ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"):
+        if fallback not in fallback_chain:
+            fallback_chain.append(fallback)
 
-    # Gemini ile ses sentezi — doğal konuşma stili
+    # Gemini TTS ile ses sentezi — doğal konuşma stili
     prompt = f"""Sen bir podcast sunucususun. Aşağıdaki metni doğal bir konuşma tonuyla oku.
 Dil: {'Türkçe' if locale == 'tr' else locale}
 Ses: {'Erkek sunucu, güçlü ve güvenilir ton' if 'male' in voice_name else 'Kadın sunucu, sıcak ve samimi ton'}
@@ -67,27 +71,34 @@ Metin:
         }
     }
 
-    try:
-        response = requests.post(url, json=payload, timeout=60)
-        if response.status_code != 200:
-            logger.error(f"Gemini TTS error: {response.status_code} - {response.text[:200]}")
-            return None
+    headers = {
+        "x-goog-api-key": api_key,
+        "Content-Type": "application/json",
+    }
 
-        result = response.json()
-        candidates = result.get("candidates", [])
-        if candidates:
-            parts = candidates[0].get("content", {}).get("parts", [])
-            for part in parts:
-                inline_data = part.get("inlineData", {})
-                if inline_data.get("mimeType", "").startswith("audio/"):
-                    return base64.b64decode(inline_data["data"])
+    for model_id in fallback_chain:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent"
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=60)
+            if response.status_code != 200:
+                logger.error(f"Gemini TTS error [{model_id}]: {response.status_code} - {response.text[:200]}")
+                continue
 
-        logger.error("Gemini TTS: audio data bulunamadı")
-        return None
+            result = response.json()
+            candidates = result.get("candidates", [])
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                for part in parts:
+                    inline_data = part.get("inlineData") or part.get("inline_data") or {}
+                    mime_type = inline_data.get("mimeType") or inline_data.get("mime_type") or ""
+                    if mime_type.startswith("audio/") and inline_data.get("data"):
+                        return base64.b64decode(inline_data["data"])
 
-    except Exception as e:
-        logger.error(f"Gemini TTS error: {str(e)}")
-        return None
+            logger.error(f"Gemini TTS [{model_id}]: audio data bulunamadı")
+        except Exception as e:
+            logger.error(f"Gemini TTS error [{model_id}]: {str(e)}")
+
+    return None
 
 
 def _process_line(args: tuple[int, ScriptLine, int, str]) -> tuple[int, Optional[bytes]]:

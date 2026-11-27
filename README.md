@@ -140,9 +140,14 @@ Tarayıcıda: `http://localhost:3000`
 
 ```yaml
 models:
-  - name: gemini-3.1-pro-preview
-    model: gemini-3.1-pro-preview
+  - name: gemini-4-neon
+    model: gemini-4-neon
     google_api_key: $GEMINI_API_KEY
+    max_output_tokens: 32768
+  - name: gemini-4-hydrogen
+    model: gemini-4-hydrogen
+    google_api_key: $GEMINI_API_KEY
+    max_output_tokens: 16384
 
 tools:
   - web_search (Tavily)
