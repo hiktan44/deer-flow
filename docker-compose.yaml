@@ -45,6 +45,10 @@ services:
       - CI=true
       - DEER_FLOW_HOME=/app/backend/.deer-flow
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_DEEP_MODEL=${GEMINI_DEEP_MODEL:-gemini-4-neon}
+      - GEMINI_TEXT_MODEL=${GEMINI_TEXT_MODEL:-gemini-4-hydrogen}
+      - GEMINI_IMAGE_MODEL=${GEMINI_IMAGE_MODEL:-gemini-nano-banana-2.1}
+      - GEMINI_TTS_MODEL=${GEMINI_TTS_MODEL:-gemini-3.8-flash-tts}
       - TAVILY_API_KEY=${TAVILY_API_KEY}
       - JINA_API_KEY=${JINA_API_KEY:-}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
@@ -74,6 +78,10 @@ services:
       - DEER_FLOW_EXTENSIONS_CONFIG_PATH=/app/extensions_config.json
       - LANGCHAIN_TRACING_V2=false
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_DEEP_MODEL=${GEMINI_DEEP_MODEL:-gemini-4-neon}
+      - GEMINI_TEXT_MODEL=${GEMINI_TEXT_MODEL:-gemini-4-hydrogen}
+      - GEMINI_IMAGE_MODEL=${GEMINI_IMAGE_MODEL:-gemini-nano-banana-2.1}
+      - GEMINI_TTS_MODEL=${GEMINI_TTS_MODEL:-gemini-3.8-flash-tts}
       - TAVILY_API_KEY=${TAVILY_API_KEY}
       - JINA_API_KEY=${JINA_API_KEY:-}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}

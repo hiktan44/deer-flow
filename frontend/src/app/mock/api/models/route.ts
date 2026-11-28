@@ -20,9 +20,15 @@ export function GET() {
         supports_thinking: true,
       },
       {
-        id: "gemini-3-pro",
-        name: "gemini-3-pro",
-        display_name: "Gemini 3 Pro",
+        id: "gemini-4-neon",
+        name: "gemini-4-neon",
+        display_name: "Gemini 4 Neon",
+        supports_thinking: true,
+      },
+      {
+        id: "gemini-4-hydrogen",
+        name: "gemini-4-hydrogen",
+        display_name: "Gemini 4 Hydrogen",
         supports_thinking: true,
       },
     ],

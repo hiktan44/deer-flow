@@ -65,29 +65,65 @@ def generate_image(
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return "GEMINI_API_KEY is not set"
-    response = requests.post(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-image-preview:generateContent",
-        headers={
-            "x-goog-api-key": api_key,
-            "Content-Type": "application/json",
-        },
-        json={
-            "generationConfig": {"imageConfig": {"aspectRatio": aspect_ratio}},
-            "contents": [{"parts": [*parts, {"text": prompt}]}],
-        },
-    )
-    response.raise_for_status()
-    json = response.json()
-    parts: list[dict] = json["candidates"][0]["content"]["parts"]
-    image_parts = [part for part in parts if part.get("inlineData", False)]
-    if len(image_parts) == 1:
-        base64_image = image_parts[0]["inlineData"]["data"]
-        # Save the image to a file
-        with open(output_file, "wb") as f:
-            f.write(base64.b64decode(base64_image))
-        return f"Successfully generated image to {output_file}"
+
+    legacy_aliases = {
+        "gemini-3-pro-image-preview": "gemini-3-pro-image",
+        "gemini-3.1-flash-image": "gemini-nano-banana-2.1",
+        "gemini-2.5-flash-image": "gemini-nano-banana-2.1",
+    }
+    requested_model = os.getenv("GEMINI_IMAGE_MODEL") or "gemini-nano-banana-2.1"
+    if requested_model in legacy_aliases:
+        primary_model = legacy_aliases[requested_model]
+    elif requested_model.startswith("imagen-"):
+        primary_model = "gemini-nano-banana-2.1"
     else:
-        raise Exception("Failed to generate image")
+        primary_model = requested_model
+
+    fallback_chain = [primary_model]
+    for fallback in ("gemini-nano-banana-2.1", "gemini-3-pro-image", "gemini-3.1-flash-lite-image"):
+        if fallback not in fallback_chain:
+            fallback_chain.append(fallback)
+
+    payload = {
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {"aspectRatio": aspect_ratio},
+        },
+        "contents": [{"parts": [*parts, {"text": prompt}]}],
+    }
+
+    last_error = None
+    for model_id in fallback_chain:
+        try:
+            response = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent",
+                headers={
+                    "x-goog-api-key": api_key,
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=120,
+            )
+            response.raise_for_status()
+            data = response.json()
+            candidates = data.get("candidates", [])
+            resp_parts: list[dict] = candidates[0]["content"]["parts"] if candidates else []
+            image_parts = [
+                part.get("inlineData") or part.get("inline_data")
+                for part in resp_parts
+                if (part.get("inlineData") or part.get("inline_data") or {}).get("data")
+            ]
+            if image_parts:
+                base64_image = image_parts[0]["data"]
+                with open(output_file, "wb") as f:
+                    f.write(base64.b64decode(base64_image))
+                return f"Successfully generated image to {output_file} (model={model_id})"
+            last_error = f"No image part returned by {model_id}"
+        except Exception as exc:
+            last_error = f"{model_id}: {exc}"
+            print(f"Warning: image generation failed on {model_id} ({exc}); trying fallback")
+
+    raise Exception(f"Failed to generate image: {last_error}")
 
 
 if __name__ == "__main__":

@@ -2,23 +2,29 @@
 # API Keys are injected via environment variables (Coolify UI)
 
 models:
-  - name: gemini-3.1-pro-preview
-    display_name: Gemini 3.1 Pro Preview
+  - name: gemini-4-neon
+    display_name: Gemini 4 Neon
     use: langchain_google_genai:ChatGoogleGenerativeAI
-    model: gemini-3.1-pro-preview
+    model: gemini-4-neon
     google_api_key: $GEMINI_API_KEY
-    max_tokens: 8192
+    max_output_tokens: 32768
+    thinking_level: medium
     supports_vision: true
     supports_thinking: true
+    when_thinking_enabled:
+      thinking_level: medium
 
-  - name: gemini-3.1-flash-lite-preview
-    display_name: Gemini 3.1 Flash Lite
+  - name: gemini-4-hydrogen
+    display_name: Gemini 4 Hydrogen
     use: langchain_google_genai:ChatGoogleGenerativeAI
-    model: gemini-3.1-flash-lite-preview
+    model: gemini-4-hydrogen
     google_api_key: $GEMINI_API_KEY
-    max_tokens: 8192
+    max_output_tokens: 16384
+    thinking_level: low
     supports_vision: true
-    supports_thinking: false
+    supports_thinking: true
+    when_thinking_enabled:
+      thinking_level: low
 
 tool_groups:
   - name: web
@@ -65,11 +71,11 @@ title:
   enabled: true
   max_words: 6
   max_chars: 60
-  model_name: null
+  model_name: gemini-4-hydrogen
 
 summarization:
   enabled: true
-  model_name: null
+  model_name: gemini-4-hydrogen
   trigger:
     - type: tokens
       value: 15564
@@ -83,7 +89,7 @@ memory:
   enabled: true
   storage_path: memory.json
   debounce_seconds: 30
-  model_name: null
+  model_name: gemini-4-hydrogen
   max_facts: 100
   fact_confidence_threshold: 0.7
   injection_enabled: true
